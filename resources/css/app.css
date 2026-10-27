@@ -1,3 +1,359 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    :root {
+        --paper: #f2ead9;
+        --paper-2: #e7dcc6;
+        --paper-3: #f4f1e8;
+        --ink: #171512;
+        --ink-soft: #3a352d;
+        --ink-muted: #6b6355;
+        --rust: #c4552d;
+        --mustard: #d9a62e;
+        --moss: #2e4034;
+        --clay: #a63d3d;
+        --prussian: #2f5d7c;
+        --rule: rgba(23, 21, 18, 0.18);
+    }
+
+    html {
+        color-scheme: light;
+        scroll-behavior: smooth;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+        background-color: var(--paper);
+        color: var(--ink);
+        font-feature-settings: 'kern' 1, 'liga' 1;
+    }
+
+    /* Paper grain: a single fixed noise plate, multiplied into the paper.
+       Deliberately uneven — this is what stops the surface looking rendered. */
+    body::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        pointer-events: none;
+        opacity: 0.42;
+        mix-blend-mode: multiply;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.30'/%3E%3C/svg%3E");
+    }
+
+    ::selection {
+        background: rgba(196, 85, 45, 0.28);
+        color: #171512;
+    }
+
+    ::-webkit-scrollbar {
+        width: 11px;
+        height: 11px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: rgba(23, 21, 18, 0.22);
+        border: 4px solid transparent;
+        background-clip: content-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: rgba(23, 21, 18, 0.4);
+        background-clip: content-box;
+    }
+
+    h1, h2, h3 {
+        font-weight: 400;
+    }
+
+    /* Form controls: printed lines, not boxes. */
+    input, textarea, select {
+        border-radius: 0;
+    }
+}
+
+@layer components {
+    /* ---------- structure ---------- */
+    .app-shell {
+        background-color: var(--paper);
+    }
+
+    .page {
+        max-width: 1180px;
+    }
+
+    .rule {
+        border-top: 1px solid var(--rule);
+    }
+
+    .rule-ink {
+        border-top: 1px solid rgba(23, 21, 18, 0.55);
+    }
+
+    .rule-double {
+        border-top: 1px solid rgba(23, 21, 18, 0.55);
+        border-bottom: 1px solid rgba(23, 21, 18, 0.55);
+        height: 4px;
+    }
+
+    .sheet {
+        background: var(--paper-3);
+        border: 1px solid rgba(23, 21, 18, 0.38);
+    }
+
+    .sheet-2 {
+        background: var(--paper-2);
+        border: 1px solid rgba(23, 21, 18, 0.25);
+    }
+
+    .sleeve {
+        box-shadow: 7px 7px 0 0 var(--paper-2), 8px 8px 0 0 rgba(23, 21, 18, 0.22);
+    }
+
+    /* ---------- type ---------- */
+    .eyebrow {
+        @apply font-mono text-[10px] uppercase tracking-[0.24em] text-ink/55;
+    }
+
+    .eyebrow-rust {
+        @apply font-mono text-[10px] uppercase tracking-[0.24em] text-rust;
+    }
+
+    .display {
+        @apply font-display font-normal text-ink;
+        letter-spacing: -0.015em;
+    }
+
+    .edition-line {
+        @apply font-mono text-[10px] uppercase tracking-[0.18em] text-ink/50;
+    }
+
+    .marker {
+        @apply font-hand text-[17px] leading-none text-rust;
+    }
+
+    .credit {
+        @apply font-mono text-[10px] uppercase tracking-[0.14em] text-ink/50;
+    }
+
+    /* ---------- ink marks ---------- */
+    .stamp {
+        @apply inline-flex items-center border px-2 py-1 font-mono text-[9px] font-semibold uppercase tracking-[0.2em];
+        border-color: currentColor;
+        box-shadow: 2px 2px 0 0 rgba(23, 21, 18, 0.08);
+    }
+
+    .stamp-red {
+        color: var(--stamp);
+        transform: rotate(-2.2deg);
+        border-width: 2px;
+    }
+
+    .tag {
+        @apply inline-flex items-center border border-ink/30 px-1.5 py-[3px] font-mono text-[9px] uppercase tracking-[0.14em] text-ink/70;
+    }
+
+    .tag-rust {
+        @apply border-rust/60 bg-rust/[0.08] text-rust;
+    }
+
+    .tag-moss {
+        @apply border-moss/40 bg-moss/[0.07] text-moss;
+    }
+
+    /* ---------- controls ---------- */
+    .btn-ink {
+        @apply inline-flex items-center justify-center gap-2 border border-ink bg-ink px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-paper transition-colors;
+    }
+
+    .btn-ink:hover {
+        background: var(--rust);
+        border-color: var(--rust);
+        color: #fbf8f1;
+    }
+
+    .btn-rust {
+        @apply inline-flex items-center justify-center gap-2 border border-rust bg-rust px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] text-paper-4 transition-colors;
+    }
+
+    .btn-rust:hover {
+        background: #8f3a19;
+        border-color: #8f3a19;
+    }
+
+    .btn-line {
+        @apply inline-flex items-center justify-center gap-2 border border-ink/40 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-ink transition-colors;
+    }
+
+    .btn-line:hover {
+        @apply border-ink bg-ink text-paper;
+    }
+
+    .link-ink {
+        @apply font-mono text-[10px] uppercase tracking-[0.16em] text-ink/60 transition-colors;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        text-decoration-thickness: 1px;
+        text-decoration-color: rgba(23, 21, 18, 0.28);
+    }
+
+    .link-ink:hover {
+        color: var(--rust);
+        text-decoration-color: var(--rust);
+    }
+
+    .field-label {
+        @apply mb-1.5 block font-mono text-[9px] font-medium uppercase tracking-[0.2em] text-ink/55;
+    }
+
+    .field-input {
+        @apply block w-full border-0 border-b border-ink/35 bg-transparent px-0 py-2 font-serif text-[15px] text-ink placeholder:text-ink/30 focus:border-ink focus:ring-0;
+    }
+
+    .field-line {
+        @apply w-full border-0 border-b border-ink/30 bg-transparent px-0 py-1.5 font-type text-[14px] text-ink placeholder:text-ink/25 focus:border-rust focus:ring-0;
+    }
+
+    /* ---------- listening layer ---------- */
+    .track-line {
+        @apply grid w-full grid-cols-[2.2rem_minmax(0,1fr)_auto] items-baseline gap-3 border-b border-ink/10 px-1 py-[11px] text-left transition-colors;
+    }
+
+    .track-line:hover {
+        @apply bg-ink/[0.035];
+    }
+
+    .track-line:hover .track-title {
+        color: var(--rust);
+    }
+
+    .track-title {
+        @apply font-serif text-[16px] text-ink;
+    }
+
+    .track-dur {
+        @apply font-mono text-[11px] tabular-nums text-ink/45;
+    }
+
+    .index-row {
+        @apply flex items-baseline gap-3 border-b border-ink/10 py-2;
+    }
+
+    /* ---------- store layer ---------- */
+    .offer-row {
+        @apply grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 border-b border-ink/15 py-4;
+    }
+
+    .price-tag {
+        @apply inline-flex flex-col items-end font-mono text-[15px] font-medium tabular-nums text-ink;
+    }
+
+    .fineprint {
+        @apply font-mono text-[10px] leading-[1.7] tracking-[0.02em] text-ink/50;
+    }
+
+    /* Perforation: a torn ticket edge, not a border radius. */
+    .perf-y {
+        background-image: radial-gradient(circle at 3px 50%, var(--paper) 2px, transparent 2.5px);
+        background-size: 9px 100%;
+        background-repeat: repeat-x;
+        background-position: left center;
+    }
+
+    .perf-x {
+        background-image: radial-gradient(circle at 50% 3px, var(--paper-3) 2px, transparent 2.5px);
+        background-size: 100% 9px;
+        background-repeat: repeat-y;
+        background-position: center top;
+    }
+
+    .stub {
+        border: 1px solid rgba(23, 21, 18, 0.4);
+        background: var(--paper-4);
+    }
+
+    .scrollbar-none {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+
+    .scrollbar-none::-webkit-scrollbar {
+        display: none;
+    }
+
+    /* ---------- legacy view layer ----------
+       Older screens still speak the previous vocabulary. These keep them on
+       paper while they are being rewritten one by one. */
+    .surface {
+        background: var(--paper-3);
+        border: 1px solid rgba(23, 21, 18, 0.22);
+    }
+
+    .surface-2 {
+        background: var(--paper-2);
+        border: 1px solid rgba(23, 21, 18, 0.18);
+    }
+
+    .section-title {
+        @apply font-display text-[24px] leading-none text-ink;
+    }
+
+    .album-card {
+        @apply block;
+    }
+
+    .album-cover {
+        @apply relative aspect-square overflow-hidden border border-ink/25 bg-paper-2;
+    }
+
+    .album-card:hover .album-cover {
+        border-color: rgba(196, 85, 45, 0.6);
+    }
+
+    .play-fab {
+        @apply absolute bottom-2 right-2 z-20 flex h-8 w-8 items-center justify-center bg-ink text-paper transition-colors;
+    }
+
+    .play-fab:hover {
+        background: var(--rust);
+    }
+
+    .pill {
+        @apply inline-flex items-center border-b-2 border-transparent pb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-ink/45 transition-colors;
+    }
+
+    .pill:hover {
+        @apply text-ink;
+    }
+
+    .pill.is-active {
+        @apply border-rust text-rust;
+    }
+}
+
+@layer utilities {
+    .text-balance {
+        text-wrap: balance;
+    }
+
+    .tnum {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Slight ink spread on the biggest headline only. */
+    .ink-spread {
+        text-shadow: 0.6px 0 0 rgba(23, 21, 18, 0.16), -0.4px 0.4px 0 rgba(196, 85, 45, 0.18);
+    }
+}
+
+@media print {
+    body::after {
+        display: none !important;
+    }
+}
