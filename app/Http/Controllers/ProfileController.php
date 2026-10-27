@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Illuminate\Support\Str;
 use App\Models\Album;
+use App\Models\Playlist;
+use App\Models\Song;
 use App\Models\User;
 
 class ProfileController extends Controller
@@ -87,11 +89,42 @@ class ProfileController extends Controller
 
     public function dashboard(): View
     {
-        // Fetch all albums from the database
-        $albums = Album::with('user')->get();
+        $user = Auth::user();
 
-        // Pass the albums to the dashboard view
-        return view('dashboard', compact('albums'));
+        $albums = Album::with(['user', 'songs'])
+            ->where(function ($query) use ($user) {
+                $query->where('is_public', true)
+                    ->orWhere('user_id', $user->id);
+            })
+            ->latest()
+            ->take(12)
+            ->get();
+
+        $playlists = Playlist::withCount('songs')
+            ->where('user_id', $user->id)
+            ->where('is_liked', false)
+            ->latest()
+            ->take(6)
+            ->get();
+
+        // Pick the album that is featured in the right-hand "curated" panel.
+        $curatedAlbum = $albums->first(fn (Album $album) => $album->songs->isNotEmpty() && $album->cover_image)
+            ?? $albums->first(fn (Album $album) => $album->songs->isNotEmpty())
+            ?? $albums->first();
+
+        $recentSongs = Song::with(['album.user'])
+            ->latest()
+            ->take(8)
+            ->get();
+
+        $supportAlbums = Album::with(['user', 'storeItems' => fn ($query) => $query->where('is_active', true)])
+            ->where('is_public', true)
+            ->whereHas('storeItems', fn ($query) => $query->where('is_active', true))
+            ->latest()
+            ->take(3)
+            ->get();
+
+        return view('dashboard', compact('albums', 'playlists', 'curatedAlbum', 'recentSongs', 'supportAlbums'));
     }
 
     public function show()

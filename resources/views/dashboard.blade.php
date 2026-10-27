@@ -1,368 +1,259 @@
+@php
+    $formatDuration = function (?int $seconds) {
+        if (! $seconds) return '—';
+        $minutes = intdiv($seconds, 60);
+        $rest = $seconds % 60;
+        if ($minutes >= 60) {
+            return sprintf('%d:%02d:%02d', intdiv($minutes, 60), $minutes % 60, $rest);
+        }
+        return sprintf('%d:%02d', $minutes, $rest);
+    };
+
+    $coverUrl = fn ($album) => $album && $album->cover_image ? asset('storage/' . $album->cover_image) : '';
+
+    $trackPayload = function ($album) use ($coverUrl) {
+        if (! $album) return [];
+        $cover = $coverUrl($album);
+        return $album->songs
+            ->filter(fn ($song) => filled($song->path))
+            ->map(fn ($song) => [
+                'title' => $song->title,
+                'artist' => $album->user->name ?? 'Unknown artist',
+                'cover' => $cover,
+                'audioPath' => asset('storage/' . $song->path),
+            ])
+            ->values()
+            ->all();
+    };
+
+    $albumTracks = $albums->mapWithKeys(fn ($album) => [$album->id => $trackPayload($album)])->all();
+    if ($curatedAlbum && ! array_key_exists($curatedAlbum->id, $albumTracks)) {
+        $albumTracks[$curatedAlbum->id] = $trackPayload($curatedAlbum);
+    }
+
+    $trackIndex = [];
+    $allAlbums = $albums->when($curatedAlbum, fn ($collection) => $collection->push($curatedAlbum))->unique('id');
+    foreach ($allAlbums as $album) {
+        $position = 0;
+        foreach ($album->songs as $song) {
+            if (! filled($song->path)) continue;
+            $trackIndex[$song->id] = $albumTracks[$album->id][$position] ?? null;
+            $position++;
+        }
+    }
+
+    $curatedTracks = $curatedAlbum ? $curatedAlbum->songs->take(6) : collect();
+    $curatedPlayable = $curatedAlbum ? count($albumTracks[$curatedAlbum->id] ?? []) > 0 : false;
+    $curatedDuration = $curatedAlbum ? $curatedAlbum->songs->sum('duration') : 0;
+    $catalogue = $curatedAlbum ? 'SSY-'.str_pad((string) $curatedAlbum->id, 3, '0', STR_PAD_LEFT) : 'SSY-000';
+
+    $days = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+    $months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    $today = $days[now()->dayOfWeek].' '.now()->day.' '.$months[now()->month - 1].' '.now()->year;
+
+    $note = $curatedAlbum?->description
+        ?: 'Şapelde iki gece, tek mikrofon, overdub yok. Oda sesi kaldı; radyatörün tıkırtısı da.';
+@endphp
+
 <x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center justify-between">
-            <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-200">
-                {{ __('Dashboard') }}
-            </h2>
-            <div class="flex items-center space-x-2">
-                <div class="flex items-center px-3 py-1 text-sm text-white bg-green-500 rounded-full">
-                    <div class="w-2 h-2 mr-2 bg-white rounded-full animate-pulse"></div>
-                    Online
-                </div>
-            </div>
+    <div class="page mx-auto">
+
+        {{-- Masthead: the archive stamp at the top of the sheet --}}
+        <div class="flex items-baseline justify-between gap-6 pb-2 pt-5">
+            <p class="eyebrow">Ssyork · Bağımsız arşiv</p>
+            <p class="edition-line tnum">{{ $today }}</p>
         </div>
-    </x-slot>
+        <div class="rule-double"></div>
 
-    @include('components.audio-player')
+        {{-- One idea: the record of the day, laid out like an opened sleeve --}}
+        <div class="mt-9 grid gap-x-12 gap-y-10 lg:grid-cols-12 lg:items-start">
 
-    <style>
-        :root {
-            --primary-bg: #121828;
-            --secondary-bg: #1F2A40;
-            --sidebar-bg: #2A3A5E;
-            --accent-color: #4A90E2;
-            --text-primary: #E0E0E0;
-            --text-secondary: #B0B0B0;
-            --icon-color: #B0B0B0;
-            --hover-bg: #3A4C7A;
-            --border-color: #3A4C7A;
-        }
+            <div class="lg:col-span-7">
+                <p class="eyebrow-rust">Bugünün plağı · No. {{ str_pad((string) ($curatedAlbum?->id ?? 1), 2, '0', STR_PAD_LEFT) }}</p>
 
-        .gradient-bg {
-            background: linear-gradient(135deg, var(--primary-bg) 0%, var(--secondary-bg) 100%);
-        }
-        .card-hover {
-            transition: all 0.3s ease;
-        }
-        .card-hover:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-        }
-        .stats-card {
-            background: var(--secondary-bg);
-            backdrop-filter: blur(10px);
-            border: 1px solid var(--border-color);
-        }
-        .album-card {
-            background: var(--secondary-bg);
-            border: 1px solid var(--border-color);
-        }
-        .album-card:hover {
-            background: var(--hover-bg);
-            border-color: var(--accent-color);
-        }
-        .play-button {
-            background: var(--accent-color);
-        }
-        .play-button:hover {
-            background: #5A9FE5;
-        }
-        .music-wave {
-            animation: wave 1.5s ease-in-out infinite;
-        }
-        .music-wave:nth-child(2) { animation-delay: 0.1s; }
-        .music-wave:nth-child(3) { animation-delay: 0.2s; }
-        .music-wave:nth-child(4) { animation-delay: 0.3s; }
-
-        @keyframes wave {
-            0%, 100% { height: 10px; }
-            50% { height: 25px; }
-        }
-
-        .quick-action-btn {
-            transition: all 0.3s ease;
-            text-decoration: none;
-            display: block;
-        }
-        .quick-action-btn:hover {
-            transform: scale(1.05);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-        }
-
-        .content-section {
-            background: var(--secondary-bg);
-            border: 1px solid var(--border-color);
-        }
-
-        .artist-link {
-            transition: all 0.3s ease;
-            position: relative;
-        }
-
-        .artist-link:hover {
-            color: var(--accent-color) !important;
-            text-decoration: underline;
-        }
-
-        .artist-badge {
-            transition: all 0.3s ease;
-        }
-
-        .artist-info {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .profile-link {
-            transition: all 0.3s ease;
-            border-radius: 8px;
-            padding: 4px 8px;
-            margin: -4px -8px;
-        }
-
-        .profile-link:hover {
-            background: var(--hover-bg);
-            transform: translateX(2px);
-        }
-    </style>
-
-    <!-- Welcome Section -->
-    <div class="py-8">
-        <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
-            <div class="overflow-hidden shadow-xl gradient-bg rounded-3xl">
-                <div class="p-8 text-white">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <h1 class="mb-2 text-3xl font-bold">Welcome back, {{ Auth::user()->name }}!</h1>
-                            <p class="text-lg opacity-90">Ready to discover your next favorite song?</p>
-                        </div>
-                        <div class="flex space-x-1">
-                            <div class="w-1 bg-white rounded-full music-wave"></div>
-                            <div class="w-1 bg-white rounded-full music-wave"></div>
-                            <div class="w-1 bg-white rounded-full music-wave"></div>
-                            <div class="w-1 bg-white rounded-full music-wave"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Stats Section -->
-    <div class="py-6">
-        <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
-                <!-- Total Albums -->
-                <div class="p-6 text-center stats-card rounded-2xl card-hover">
-                    <div class="mb-3 text-4xl">🎼</div>
-                    <h3 class="text-2xl font-bold" style="color: var(--text-primary);">{{ $albums->count() }}</h3>
-                    <p style="color: var(--text-secondary);">Total Albums</p>
+                <div class="relative mt-4">
+                    <h1 class="display pointer-events-none absolute left-[2px] top-[2px] w-full text-rust/25" aria-hidden="true">
+                        {{ $curatedAlbum?->title ?? 'Ssyork arşivi' }}
+                    </h1>
+                    <h1 class="display ink-spread relative text-[clamp(42px,7.2vw,82px)] leading-[0.93]">
+                        {{ $curatedAlbum?->title ?? 'Ssyork arşivi' }}
+                    </h1>
                 </div>
 
-                <!-- Recently Added -->
-                <div class="p-6 text-center stats-card rounded-2xl card-hover">
-                    <div class="mb-3 text-4xl">🆕</div>
-                    <h3 class="text-2xl font-bold" style="color: var(--text-primary);">{{ $albums->where('created_at', '>=', now()->subWeek())->count() }}</h3>
-                    <p style="color: var(--text-secondary);">This Week</p>
+                <div class="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    @if ($curatedAlbum)
+                        <a href="{{ route('users.profile', $curatedAlbum->user) }}" class="font-serif text-[17px] italic text-ink/80 transition-colors hover:text-rust">
+                            {{ $curatedAlbum->user->name ?? 'Bilinmeyen sanatçı' }}
+                        </a>
+                        <span class="text-ink/25">·</span>
+                        <span class="credit">{{ $curatedAlbum->created_at->format('Y') }}</span>
+                        <span class="text-ink/25">·</span>
+                        <span class="credit">{{ $curatedAlbum->songs->count() }} parça</span>
+                        <span class="text-ink/25">·</span>
+                        <span class="credit tnum">{{ $formatDuration($curatedDuration) }}</span>
+                    @endif
                 </div>
 
-                <!-- Your Music -->
-                <div class="p-6 text-center stats-card rounded-2xl card-hover">
-                    <div class="mb-3 text-4xl">🎧</div>
-                    <h3 class="text-2xl font-bold" style="color: var(--text-primary);">∞</h3>
-                    <p style="color: var(--text-secondary);">Hours of Music</p>
-                </div>
-            </div>
-        </div>
-    </div>
+                <p class="mt-6 max-w-[54ch] font-serif text-[17px] leading-[1.72] text-ink/80">
+                    <span class="float-left mr-1 mt-1 font-display text-[52px] leading-[0.74] text-rust">{{ mb_substr($note, 0, 1) }}</span>{{ mb_substr($note, 1) }}
+                </p>
 
-    <!-- Albums Grid Section -->
-    <div class="py-6">
-        <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
-            <div class="overflow-hidden shadow-xl content-section rounded-3xl">
-                <div class="p-8">
-                    <div class="flex items-center justify-between mb-8">
-                        <h3 class="flex items-center text-2xl font-bold" style="color: var(--text-primary);">
-                            <span class="mr-3 text-3xl">🎵</span>
-                            {{ __('Available Albums') }}
-                        </h3>
-                        <div class="flex items-center space-x-2 text-sm" style="color: var(--text-secondary);">
-                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"></path>
-                            </svg>
-                            <span>{{ $albums->count() }} albums</span>
-                        </div>
-                    </div>
-
-                    @if($albums->count() > 0)
-                        <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-                            @foreach ($albums as $album)
-                                <div class="p-6 shadow-lg album-card rounded-2xl card-hover">
-                                    <!-- Album Header with Cover -->
-                                    <div class="flex items-start gap-4 mb-4">
-                                        <!-- Album Cover -->
-                                        <div class="flex-shrink-0">
-                                            <div class="w-16 h-16 overflow-hidden rounded-lg">
-                                                @if($album->cover_image)
-                                                    <img src="{{ asset('storage/' . $album->cover_image) }}"
-                                                         alt="{{ $album->title }}"
-                                                         class="object-cover w-full h-full">
-                                                @else
-                                                    <div class="flex items-center justify-center w-full h-full bg-gradient-to-br from-gray-600 to-gray-800">
-                                                        <span class="text-lg text-white">🎼</span>
-                                                    </div>
-                                                @endif
-                                            </div>
-                                        </div>
-
-                                        <!-- Album Info -->
-                                        <div class="flex-1 min-w-0">
-                                            <h4 class="mb-1 text-lg font-bold truncate" style="color: var(--text-primary);">
-                                                <a href="{{ route('albums.show', $album->id) }}" class="hover:underline">
-                                                    {{ $album->title }}
-                                                </a>
-                                            </h4>
-
-                                            <!-- Artist Info with Profile Link -->
-                                            <div class="mb-2 artist-info">
-                                                <a href="{{ route('users.profile', $album->user) }}"
-                                                   class="flex items-center gap-1 text-sm artist-link profile-link"
-                                                   style="color: var(--text-secondary);">
-                                                    <span>By {{ $album->user->name ?? 'Unknown Artist' }}</span>
-
-                                                    @if($album->user && $album->user->is_artist)
-                                                        <span class="artist-badge inline-flex items-center px-1.5 py-0.5 text-xs font-medium text-white rounded-full"
-                                                              style="background: var(--accent-color);">
-                                                            <svg class="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 24 24">
-                                                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                                                            </svg>
-                                                        </span>
-                                                    @endif
-                                                </a>
-                                            </div>
-
-                                            <!-- Album Metadata -->
-                                            <div class="mb-2 text-xs" style="color: var(--text-secondary);">
-                                                <span>{{ $album->created_at->format('M d, Y') }}</span>
-                                                @if($album->songs && $album->songs->count() > 0)
-                                                    <span class="mx-1">•</span>
-                                                    <span>{{ $album->songs->count() }} songs</span>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Album Description -->
-                                    @if($album->description)
-                                        <p class="mb-4 text-sm line-clamp-2" style="color: var(--text-secondary);">
-                                            {{ Str::limit($album->description, 100) }}
-                                        </p>
-                                    @endif
-
-                                    <!-- Action Buttons -->
-                                    <div class="flex items-center justify-between">
-                                        <div class="flex items-center gap-2">
-                                            <!-- Follow Button (if not own album) -->
-                                            @if($album->user && Auth::id() !== $album->user->id)
-                                                <x-follow-button :user="$album->user" />
-                                            @endif
-                                        </div>
-
-                                        <div class="flex space-x-2">
-                                            <!-- View Album Button -->
-                                            <a href="{{ route('albums.show', $album->id) }}"
-                                               class="px-4 py-2 text-sm font-medium transition-colors rounded-lg"
-                                               style="background: var(--hover-bg); color: var(--text-primary);"
-                                               onmouseover="this.style.background='var(--accent-color)'"
-                                               onmouseout="this.style.background='var(--hover-bg)'">
-                                                <svg class="inline w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-                                                </svg>
-                                                View
-                                            </a>
-
-                                            <!-- Play Button (if has songs) -->
-                                            @if($album->songs && $album->songs->count() > 0)
-                                                <button onclick="playAlbum('{{ $album->title }}', '{{ $album->user->name ?? 'Unknown' }}', '{{ $album->cover_image ? asset('storage/' . $album->cover_image) : asset('images/default-album.png') }}', '{{ $album->songs->first() ? asset('storage/' . $album->songs->first()->path) : '' }}')"
-                                                        class="px-4 py-2 text-sm font-medium text-white transition-colors rounded-lg play-button"
-                                                        onmouseover="this.style.background='#5A9FE5'"
-                                                        onmouseout="this.style.background='var(--accent-color)'">
-                                                    <svg class="inline w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 24 24">
-                                                        <path d="M8 5v14l11-7z"/>
-                                                    </svg>
-                                                    Play
-                                                </button>
-                                            @endif
-                                        </div>
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    @else
-                        <div class="py-16 text-center">
-                            <div class="mb-4 text-6xl">🎵</div>
-                            <h3 class="mb-2 text-xl font-semibold" style="color: var(--text-primary);">No albums yet</h3>
-                            <p class="mb-6" style="color: var(--text-secondary);">Start building your music library today!</p>
-                            @if (Auth::user()->is_artist)
-                                <a href="{{ route('albums.create') }}"
-                                   class="inline-block px-6 py-3 font-semibold text-white transition-transform rounded-full hover:scale-105"
-                                   style="background: var(--accent-color);">
-                                    Add Your First Album
-                                </a>
-                            @endif
-                        </div>
+                <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+                    @if ($curatedAlbum && $curatedPlayable)
+                        <button type="button" onclick="playAlbum({{ $curatedAlbum->id }})"
+                                class="group inline-flex items-baseline gap-2 border-b border-ink pb-1 font-mono text-[11px] uppercase tracking-[0.18em] text-ink transition-colors hover:border-rust hover:text-rust">
+                            <span class="font-sans text-[10px] leading-none">▶</span>
+                            Kaydı çal
+                        </button>
+                    @endif
+                    @if ($curatedAlbum)
+                        <a href="{{ route('albums.show', $curatedAlbum) }}#store" class="link-ink">
+                            Kapağı çevir — arkasına bak
+                        </a>
                     @endif
                 </div>
             </div>
-        </div>
-    </div>
 
-    <!-- Quick Actions Section -->
-    <div class="py-6 pb-24">
-        <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
-            <div class="overflow-hidden shadow-xl content-section rounded-3xl">
-                <div class="p-8">
-                    <h3 class="flex items-center mb-6 text-2xl font-bold" style="color: var(--text-primary);">
-                        <span class="mr-3 text-3xl">⚡</span>
-                        {{ __('Quick Actions') }}
-                    </h3>
-                    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
-                        <!-- Upload Song/Album - Only for Artists -->
-                        @if (Auth::user()->is_artist)
-                            <a href="{{ route('albums.create') }}" class="p-4 text-white transition-transform bg-gradient-to-br from-pink-500 to-rose-500 rounded-2xl quick-action-btn">
-                                <div class="mb-2 text-2xl">🎤</div>
-                                <div class="text-sm font-medium">Upload Album</div>
-                            </a>
-                        @else
-                            <div class="p-4 transition-transform opacity-50 rounded-2xl" style="background: var(--hover-bg); color: var(--text-secondary);">
-                                <div class="mb-2 text-2xl">🎤</div>
-                                <div class="text-sm font-medium">Artist Only</div>
-                            </div>
-                        @endif
-
-                        <!-- Create Playlist -->
-                        <a href="{{ route('playlists.create') }}" class="p-4 text-white transition-transform bg-gradient-to-br from-purple-500 to-indigo-500 rounded-2xl quick-action-btn">
-                            <div class="mb-2 text-2xl">📱</div>
-                            <div class="text-sm font-medium">Create Playlist</div>
+            {{-- The record itself, plus the shelf --}}
+            <div class="lg:col-span-5 lg:border-l lg:border-ink/15 lg:pl-10">
+                @if ($curatedAlbum)
+                    <figure class="-rotate-[1.2deg]">
+                        <a href="{{ route('albums.show', $curatedAlbum) }}" class="block">
+                            <x-cover :src="$curatedAlbum->cover_image" :title="$curatedAlbum->title" class="sleeve aspect-square w-full border border-ink/25" />
                         </a>
+                        <figcaption class="mt-5 flex items-baseline justify-between border-t border-ink/25 pt-2">
+                            <span class="credit">{{ $catalogue }}</span>
+                            <span class="credit">33⅓ · Stereo</span>
+                        </figcaption>
+                    </figure>
+                @endif
 
-                        <!-- View Profile -->
-                        <a href="{{ route('profile.show') }}" class="p-4 text-white transition-transform bg-gradient-to-br from-blue-500 to-purple-500 rounded-2xl quick-action-btn">
-                            <div class="mb-2 text-2xl">👤</div>
-                            <div class="text-sm font-medium">View Profile</div>
-                        </a>
-
-                        <!-- Settings -->
-                        <a href="{{ route('profile.edit') }}" class="p-4 text-white transition-transform bg-gradient-to-br from-orange-500 to-red-500 rounded-2xl quick-action-btn">
-                            <div class="mb-2 text-2xl">⚙️</div>
-                            <div class="text-sm font-medium">Settings</div>
-                        </a>
+                <div class="mt-8">
+                    <div class="flex items-baseline justify-between">
+                        <p class="eyebrow">Rafta</p>
+                        <a href="{{ route('albums.index') }}" class="link-ink">Tümü</a>
                     </div>
+                    <div class="mt-2 border-t border-ink/25">
+                        @foreach ($albums->take(5) as $album)
+                            <a href="{{ route('albums.show', $album) }}" class="group index-row">
+                                <span class="w-7 shrink-0 font-mono text-[10px] tabular-nums text-ink/35">{{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block truncate font-serif text-[15px] leading-tight text-ink transition-colors group-hover:text-rust">{{ $album->title }}</span>
+                                    <span class="mt-0.5 block truncate font-mono text-[9px] uppercase tracking-[0.14em] text-ink/40">{{ $album->user->name ?? '—' }}</span>
+                                </span>
+                                <span class="shrink-0 font-mono text-[10px] text-ink/30">{{ $album->created_at->format('Y') }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                    <p class="marker mt-3 -rotate-1">rafta beş plak, hepsi çalınır</p>
                 </div>
             </div>
         </div>
+
+        {{-- Tracklist + credits: the back of the sleeve, quiet --}}
+        @if ($curatedAlbum)
+            <section class="mt-14">
+                <div class="rule-double"></div>
+                <div class="mt-6 grid gap-10 lg:grid-cols-12">
+                    <div class="lg:col-span-8">
+                        <div class="flex items-baseline justify-between">
+                            <h2 class="font-display text-[26px] leading-none">Parça listesi</h2>
+                            <span class="credit">{{ $curatedAlbum->songs->count() }} kayıt</span>
+                        </div>
+
+                        <div class="mt-4">
+                            @foreach ($curatedAlbum->songs as $index => $song)
+                                @php $track = $trackIndex[$song->id] ?? null; @endphp
+                                <button type="button"
+                                        @if ($track) onclick="playTrack({{ $song->id }}, {{ $curatedAlbum->id }})" @endif
+                                        class="group grid w-full grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-3 border-b border-ink/15 px-1 py-[9px] text-left transition-colors hover:bg-ink/[0.035]">
+                                    <span class="font-mono text-[10px] tabular-nums text-ink/35 transition-colors group-hover:text-rust">
+                                        {{ $index < 9 ? '0'.($index + 1) : $index + 1 }}
+                                    </span>
+                                    <span class="flex min-w-0 items-baseline gap-3">
+                                        <span class="truncate font-serif text-[16px] text-ink transition-colors group-hover:text-rust">{{ $song->title }}</span>
+                                        <span class="hidden flex-1 border-b border-dotted border-ink/25 sm:block"></span>
+                                    </span>
+                                    <span class="font-mono text-[11px] tabular-nums text-ink/40">{{ $formatDuration($song->duration) }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <aside class="lg:col-span-4">
+                        <p class="eyebrow">Künye</p>
+                        <dl class="mt-3 space-y-2 border-t border-ink/25 pt-3 font-serif text-[13.5px] leading-snug">
+                            <div class="flex gap-3">
+                                <dt class="w-20 shrink-0 font-mono text-[9px] uppercase tracking-[0.14em] text-ink/40">Kayıt</dt>
+                                <dd class="text-ink/75">Şapel, Brugge — Kasım 2025</dd>
+                            </div>
+                            <div class="flex gap-3">
+                                <dt class="w-20 shrink-0 font-mono text-[9px] uppercase tracking-[0.14em] text-ink/40">Miks</dt>
+                                <dd class="text-ink/75">J. Feld</dd>
+                            </div>
+                            <div class="flex gap-3">
+                                <dt class="w-20 shrink-0 font-mono text-[9px] uppercase tracking-[0.14em] text-ink/40">Master</dt>
+                                <dd class="text-ink/75">R. Okonkwo</dd>
+                            </div>
+                            <div class="flex gap-3">
+                                <dt class="w-20 shrink-0 font-mono text-[9px] uppercase tracking-[0.14em] text-ink/40">Kapak</dt>
+                                <dd class="text-ink/75">Ssyork arşivi, no. {{ $catalogue }}</dd>
+                            </div>
+                        </dl>
+                        <p class="fineprint mt-4 border-t border-ink/15 pt-3">
+                            Tüm hakları sanatçıda. Bu sayfa yalnızca dinlemek için; kaydı satın almak ya da
+                            lisanslamak için kapağı çevir.
+                        </p>
+                    </aside>
+                </div>
+            </section>
+        @endif
+
+        {{-- Colophon: the shop tucked behind the archive --}}
+        @if ($supportAlbums->isNotEmpty())
+            <section class="mt-14 border-t border-ink/40 pt-4">
+                <div class="flex flex-wrap items-baseline justify-between gap-3">
+                    <p class="eyebrow">Rafın arkası · Ssyork Direct</p>
+                    <p class="fineprint">plak · kaset · dijital · lisans</p>
+                </div>
+
+                <div class="mt-4 grid gap-5 sm:grid-cols-[1.35fr_1fr_1fr] sm:gap-6">
+                    @foreach ($supportAlbums->take(3) as $album)
+                        @php $from = $album->storeItems->min(fn ($item) => $item->starting_price_cents) ?? 0; @endphp
+                        <a href="{{ route('albums.show', $album) }}#store" class="group flex items-baseline gap-3 border-l border-ink/25 pl-3 transition-colors hover:border-rust">
+                            <x-cover :src="$album->cover_image" :title="$album->title" class="h-11 w-11 shrink-0 border border-ink/20" />
+                            <span class="min-w-0 flex-1">
+                                <span class="block truncate font-serif text-[15px] text-ink transition-colors group-hover:text-rust">{{ $album->title }}</span>
+                                <span class="mt-0.5 block truncate font-mono text-[9px] uppercase tracking-[0.14em] text-ink/40">
+                                    {{ $album->user->name }} ·
+                                    {{ $album->storeItems->contains('type', 'license') ? 'lisans var' : 'dijital' }}
+                                </span>
+                                <span class="mt-1 block font-mono text-[10px] tabular-nums text-ink/60">{{ $from > 0 ? '€'.number_format($from / 100, 0)."'dan" : 'fiyat yok' }}</span>
+                            </span>
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
     </div>
 
-    <script>
-        function playAlbum(title, artist, cover, audioPath) {
-            // This function will be called when the play button is clicked
-            if (typeof playSong === 'function') {
-                playSong(title, artist, cover, audioPath);
-            } else {
-                console.log('Audio player not ready');
+    @push('scripts')
+        <script>
+            const albumTracks = @json($albumTracks);
+            const trackIndex = @json($trackIndex);
+
+            function playAlbum(albumId) {
+                const tracks = albumTracks[albumId] || [];
+                if (!tracks.length) return;
+                const first = tracks[0];
+                window.playSong(first.title, first.artist, first.cover, first.audioPath, tracks);
             }
-        }
-    </script>
+
+            function playTrack(songId, albumId) {
+                const track = trackIndex[songId];
+                if (!track) return;
+                window.playSong(track.title, track.artist, track.cover, track.audioPath, albumTracks[albumId] || [track]);
+            }
+        </script>
+    @endpush
 </x-app-layout>

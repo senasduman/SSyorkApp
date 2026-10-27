@@ -27,7 +27,12 @@ class AlbumController extends Controller
     {
          $songs = $album->songs()->get();
 
-        return view('albums.show', compact('album', 'songs'));
+         $storeItems = $album->storeItems()->where('is_active', true)->get();
+         $digitalItem = $storeItems->firstWhere('type', 'digital');
+         $physicalItems = $storeItems->where('type', 'physical');
+         $licenseItems = $storeItems->where('type', 'license');
+
+        return view('albums.show', compact('album', 'songs', 'digitalItem', 'physicalItems', 'licenseItems'));
     }
     /**
      * Show the form for creating a new album.

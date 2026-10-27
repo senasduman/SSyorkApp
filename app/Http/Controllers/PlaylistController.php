@@ -17,8 +17,19 @@ class PlaylistController extends Controller
      */
     public function index()
     {
-        $playlists = Playlist::where('user_id', Auth::id())->latest()->paginate(10);
-        return view('playlists.index', compact('playlists'));
+        $playlists = Playlist::where('user_id', Auth::id())
+            ->where('is_liked', false)
+            ->withCount('songs')
+            ->with(['songs.album'])
+            ->latest()
+            ->paginate(12);
+
+        $likedPlaylist = Playlist::where('user_id', Auth::id())
+            ->where('is_liked', true)
+            ->withCount('songs')
+            ->first();
+
+        return view('playlists.index', compact('playlists', 'likedPlaylist'));
     }
 
     /**
@@ -222,7 +233,10 @@ class PlaylistController extends Controller
         }
 
         // Fetch the "Liked Music" playlist
-        $likedMusicPlaylist = $user->playlists()->where('is_liked', true)->first();
+        $likedMusicPlaylist = $user->playlists()
+            ->where('is_liked', true)
+            ->with(['user', 'songs.album.user'])
+            ->first();
 
         if (!$likedMusicPlaylist) {
             return redirect()->route('dashboard')->with('error', 'Liked Music playlist not found.');
