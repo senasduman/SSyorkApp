@@ -340,6 +340,8 @@ The demo ships as a Laravel monolith, so the boundaries are folders rather than 
 
 ## Demo
 
+Static interface demo: <https://ssyork-static-demo.vercel.app/>
+
 <!--
     Hero banner goes here when produced: docs/hero.png
     Brief and constraints: docs/readme-assets.md
