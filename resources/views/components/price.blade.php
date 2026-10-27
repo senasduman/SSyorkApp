@@ -1,0 +1,1 @@
+{{ \App\Models\Order::money((int) $cents, $currency ?? 'EUR') }}
