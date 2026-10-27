@@ -58,6 +58,23 @@ class User extends Authenticatable
         return $this->hasMany(Album::class);
     }
 
+    // Direct-to-fan store items and sales (artist side)
+    public function storeItems()
+    {
+        return $this->hasMany(StoreItem::class);
+    }
+
+    public function salesOrders()
+    {
+        return $this->hasMany(Order::class, 'artist_id');
+    }
+
+    // Purchases made by this user (fan side)
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
+    }
+
     // Kullanıcının beğendiği şarkılar (Liked Music)
     public function likedSongs()
     {

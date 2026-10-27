@@ -30,6 +30,14 @@ class Album extends Model
         return $this->hasMany(Song::class);
     }
 
+    public function storeItems()
+    {
+        return $this->hasMany(StoreItem::class)->orderBy('sort_order');
+    }
 
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
+    }
 
 }
