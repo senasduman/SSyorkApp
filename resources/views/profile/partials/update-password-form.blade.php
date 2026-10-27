@@ -1,48 +1,38 @@
-<section>
-    <header>
-        <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-            {{ __('Update Password') }}
-        </h2>
+<form method="post" action="{{ route('password.update') }}">
+    @csrf
+    @method('put')
 
-        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-            {{ __('Ensure your account is using a long, random password to stay secure.') }}
-        </p>
-    </header>
-
-    <form method="post" action="{{ route('password.update') }}" class="mt-6 space-y-6">
-        @csrf
-        @method('put')
-
+    <div class="grid gap-x-8 gap-y-5 sm:grid-cols-3">
         <div>
-            <x-input-label for="update_password_current_password" :value="__('Current Password')" />
-            <x-text-input id="update_password_current_password" name="current_password" type="password" class="mt-1 block w-full" autocomplete="current-password" />
-            <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-2" />
+            <label for="update_password_current_password" class="field-label">Mevcut şifre</label>
+            <input id="update_password_current_password" name="current_password" type="password"
+                   class="field-input" autocomplete="current-password">
+            <x-input-error :messages="$errors->updatePassword->get('current_password')" class="mt-1.5" />
         </div>
 
         <div>
-            <x-input-label for="update_password_password" :value="__('New Password')" />
-            <x-text-input id="update_password_password" name="password" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-2" />
+            <label for="update_password_password" class="field-label">Yeni şifre</label>
+            <input id="update_password_password" name="password" type="password"
+                   class="field-input" autocomplete="new-password">
+            <x-input-error :messages="$errors->updatePassword->get('password')" class="mt-1.5" />
         </div>
 
         <div>
-            <x-input-label for="update_password_password_confirmation" :value="__('Confirm Password')" />
-            <x-text-input id="update_password_password_confirmation" name="password_confirmation" type="password" class="mt-1 block w-full" autocomplete="new-password" />
-            <x-input-error :messages="$errors->updatePassword->get('password_confirmation')" class="mt-2" />
+            <label for="update_password_password_confirmation" class="field-label">Yeni şifre (tekrar)</label>
+            <input id="update_password_password_confirmation" name="password_confirmation" type="password"
+                   class="field-input" autocomplete="new-password">
+            <x-input-error :messages="$errors->updatePassword->get('password_confirmation')" class="mt-1.5" />
         </div>
+    </div>
 
-        <div class="flex items-center gap-4">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
+    <div class="mt-6 flex flex-wrap items-baseline justify-between gap-3 border-t border-ink/20 pt-4">
+        <p class="fineprint">uzun ve tek bir şifre seç · en az 8 karakter</p>
 
+        <div class="flex items-baseline gap-4">
             @if (session('status') === 'password-updated')
-                <p
-                    x-data="{ show: true }"
-                    x-show="show"
-                    x-transition
-                    x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-gray-600 dark:text-gray-400"
-                >{{ __('Saved.') }}</p>
+                <span class="stamp stamp-red">Kaydedildi</span>
             @endif
+            <x-primary-button>Şifreyi güncelle</x-primary-button>
         </div>
-    </form>
-</section>
+    </div>
+</form>
