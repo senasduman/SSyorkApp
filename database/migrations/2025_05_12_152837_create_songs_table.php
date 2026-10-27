@@ -17,7 +17,9 @@ return new class extends Migration
             $table->string('album_name');
             $table->string('artist_name');
             $table->string('path');
-            $table->foreignId('playlist_id')->nullable()->constrained()->onDelete('cascade');
+            // The playlists table is created by a later migration. The legacy
+            // playlist_id link is removed again in 2025_05_13_063438.
+            $table->unsignedBigInteger('playlist_id')->nullable();
             $table->integer('duration')->nullable();
             $table->timestamps();
         });

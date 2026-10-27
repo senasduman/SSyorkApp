@@ -8,12 +8,15 @@ return new class extends Migration
 {
     /**
      * Run the migrations.
+     *
+     * The albums table already declares `title` as a non-nullable string in
+     * 2025_05_13_055536_create_albums_table, so this migration has nothing to
+     * change. The original `->change()` call required Doctrine DBAL, which is
+     * not installed, and broke SQLite test runs. It is intentionally a no-op.
      */
     public function up(): void
     {
-        Schema::table('albums', function (Blueprint $table) {
-                        $table->string('title')->nullable(false)->change(); // Ensure title is required
-        });
+        //
     }
 
     /**
@@ -21,8 +24,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('albums', function (Blueprint $table) {
-            $table->string('title')->nullable()->change();
-        });
+        //
     }
 };
