@@ -93,10 +93,10 @@ npm run build
 ```text
 app/Http/Controllers/   Request handling and page-level workflows
 app/Models/             Eloquent models and relationships
- database/migrations/    PostgreSQL schema history
-resources/views/         Blade pages and layouts
-resources/css, js/       Frontend source built by Vite
-routes/web.php           Web routes
-scripts/postgres.ps1     Windows-only local PostgreSQL helper
-docs/                    Architecture and setup guides
+database/migrations/    PostgreSQL schema history
+resources/views/        Blade pages and layouts
+resources/css, js/      Frontend source built by Vite
+routes/web.php          Web routes
+scripts/postgres.ps1    Windows-only local PostgreSQL helper
+docs/                   Architecture and setup guides
 ```
