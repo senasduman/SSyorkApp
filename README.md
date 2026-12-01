@@ -2,7 +2,7 @@
 
 An artist-first music streaming and direct-to-fan marketplace prototype built with Laravel. SSyork combines album discovery, playlists and playback with a demo storefront for digital and physical releases and usage licences.
 
-**Project status:** Complete. No further features are planned; this repository is being archived as a portfolio project.
+**Project status:** Complete. No further features are planned.
 
 [Hosted demo](https://ssyork-static-demo.vercel.app/) · [Walkthrough](https://www.youtube.com/watch?v=bsYHjBq2RYw&t=247s) · [Architecture](docs/architecture.md) · [Installation](docs/installation.md)
 
