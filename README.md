@@ -4,7 +4,7 @@ An artist-first music streaming and direct-to-fan marketplace prototype built wi
 
 **Project status:** Complete. No further features are planned.
 
-[Hosted demo](https://ssyork-static-demo.vercel.app/) · [Walkthrough](https://www.youtube.com/watch?v=bsYHjBq2RYw&t=247s) · [Architecture](docs/architecture.md) · [Installation](docs/installation.md)
+[Earlier demo version](https://youtu.be/bsYHjBq2RYw) · [Walkthrough](https://www.youtube.com/watch?v=bsYHjBq2RYw&t=247s) · [Architecture](docs/architecture.md) · [Installation](docs/installation.md)
 
 ## Design preview
 
@@ -68,7 +68,6 @@ The local demo seeder creates these accounts with the shared password `password`
 | Artist | `white-lines@ssyork.test` |
 | Artist | `killing-joke@ssyork.test` |
 | Artist | `friends@ssyork.test` |
-| Artist | `lila-nord@ssyork.test` |
 
 These credentials are for a local demo only. Do not reuse them in a deployed environment. The seeder runs from `migrate --seed` only when `APP_ENV=local` and there are no existing users; details are in the setup guide.
 
