@@ -79,6 +79,10 @@ These credentials are for a local demo only. Do not reuse them in a deployed env
 - Fan contact details are included only after explicit consent; no email is sent.
 - The current implementation is a portfolio/demo build, not a production commerce or licensing service.
 
+## License
+
+SSyork is available under the [MIT License](LICENSE). Copyright (c) 2026 Sena Sarıduman.
+
 ## Useful commands
 
 ```sh
